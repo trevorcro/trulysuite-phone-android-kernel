@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- truly_dialer: being the phone's default phone app (TrulyDialerPlugin.kt;
+     the user asked, 2026-10-26: each Play-restricted permission group lives
+     in exactly one package, and an app gets it only by depending on that
+     package), merged into the app that uses it.
+
+     GOOGLE PLAY: placing calls, the call log (READ_CALL_LOG, which Play
+     allows only to the default phone app, with its Permissions Declaration
+     Form) and ringing over the lock screen (USE_FULL_SCREEN_INTENT, calling
+     and alarm apps only) are here and nowhere else. Truly Suite Phone has
+     them (through truly_phone); an app that is no phone app (the Hub, the
+     SMS App, Spam Blocker) never depends on truly_dialer, so has none of
+     them and nothing to take out. The roles, numbers, contacts and call
+     screening stay truly_telephony's, which this package uses. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Being the phone's default phone app: placing cellular calls, and
+         the call log for Recents. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Deleting one call from the log (the user asked, 2026-11-04). In Play's
+         call log group too: the same default phone app declaration. -->
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- Ringing and the call's screen: over the lock screen, with sound
+         routed to the speaker, an earpiece or Bluetooth. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application>
+        <!-- The phone role's door (TrulyDialerPlugin.kt DialLinkActivity):
+             DIAL and tel: links, handed on to the app's own screen. -->
+        <activity
+            android:name="org.unifiedhub.truly_dialer.DialLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+            </intent-filter>
+        </activity>
+
+        <!-- Every cellular call is handed here while this is the default
+             phone app (PhoneCalls.kt). Telecom rings; this draws the call. -->
+        <service
+            android:name="org.unifiedhub.truly_dialer.PhoneInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+        <receiver android:name="org.unifiedhub.truly_dialer.CallActionReceiver" android:exported="false" />
+    </application>
+</manifest>

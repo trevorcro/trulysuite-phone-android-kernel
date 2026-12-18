@@ -1,0 +1,37 @@
+name: truly_dialer
+description: "Being the phone's default phone app for the Truly apps: placing cellular calls, the call log, the ringing and in-call screen over the lock screen. Google Play allows these permissions only to a default phone app."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The Dart API (Telephony: placeCall, callLog, calls...) and the channel
+  # are truly_telephony's; its Kotlin (PhoneChannel, ContactNames,
+  # QuietRules) is on this package's Android classpath through this
+  # dependency (Flutter's Gradle plugin adds it).
+  truly_telephony:
+    path: ../truly_telephony
+  # Badges, Looking and SeenNotifications (Kotlin): the one badge rule and
+  # the one way seen notifications go (2026-11-22).
+  truly_unseen_notifications:
+    path: ../truly_unseen_notifications
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # Being the phone app (android/, TrulyDialerPlugin.kt; the user asked,
+  # 2026-10-26: each Play-restricted permission group in exactly one
+  # package): CALL_PHONE, READ_CALL_LOG and USE_FULL_SCREEN_INTENT are this
+  # package's manifest's alone, so an app is a phone app only by choosing
+  # truly_dialer. iOS has none of it.
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_dialer
+        pluginClass: TrulyDialerPlugin

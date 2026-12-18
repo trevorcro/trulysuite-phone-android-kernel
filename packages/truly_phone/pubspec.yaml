@@ -1,0 +1,69 @@
+name: truly_phone
+description: "The Truly Phone: the dialer, recent calls, the call screen for phone calls, call notes and the phone's own call rules, with no account (voicemail is Truly Suite Voicemail & Spam Block's). For Truly Suite Phone and, later, All In One's Phone place."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_ui:
+    path: ../truly_ui
+  truly_media:
+    path: ../truly_media
+  truly_device:
+    path: ../truly_device
+  # The Contacts tab's list (the Truly look's contacts).
+  truly_device_contacts:
+    path: ../truly_device_contacts
+  # Calls through the phone: the Phone is the default phone app.
+  truly_telephony:
+    path: ../truly_telephony
+  # Being the phone app (the user asked, 2026-10-26: each Play-restricted
+  # permission group in one package): placing calls, the call log and the
+  # in-call screen over the lock screen, CALL_PHONE, READ_CALL_LOG and
+  # USE_FULL_SCREEN_INTENT with them. Its Dart API is truly_telephony's
+  # Telephony, so imports stay truly_telephony's.
+  truly_dialer:
+    path: ../truly_dialer
+  # Voice notes written down on the phone.
+  truly_transcriber:
+    path: ../truly_transcriber
+  # Every transcription 30 seconds at a time, kept as it goes (2026-10-29).
+  truly_chunked_transcriber:
+    path: ../truly_chunked_transcriber
+  # The Voicemail tab opens Truly Suite Voicemail & Spam Block, or offers
+  # to install it: voicemail is that app's (the user asked, 2026-10-23).
+  truly_apps:
+    path: ../truly_apps
+  # Record a voice note (recordAudio): the sound recorder alone, not
+  # truly_camera, whose camera, storage and ML Kit pieces the Phone never
+  # used (the Play permission audit, 2026-11-13).
+  truly_sound_recorder:
+    path: ../truly_sound_recorder
+  # A person's ringtone and the chime (services/ringtones.dart, chime.dart).
+  audioplayers: ^6.8.1
+  # WhatsApp's logo on its button.
+  font_awesome_flutter: ^11.0.0
+  path_provider: ^2.1.6
+  record: ^7.1.1
+  sensors_plus: ^7.1.0
+  share_plus: 13.3.1
+  shared_preferences: ^2.5.5
+  # Live captions' recogniser (off on phone calls: CallCaptions.onPhoneCalls).
+  speech_to_text: ^7.5.0
+  url_launcher: ^6.3.2
+  # A text asked for goes through our default SMS app, or the phone's
+  # texting app written in (the user asked, 2026-10-22; no SMS permission).
+  truly_sms_request:
+    path: ../truly_sms_request
+  # Not Receiving SMS Messages (Global): the one switch, its button and
+  # card, shared with truly_sms (2026-11-05).
+  truly_sms_away:
+    path: ../truly_sms_away
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

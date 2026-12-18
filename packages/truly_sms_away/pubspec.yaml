@@ -1,0 +1,22 @@
+name: truly_sms_away
+description: "Not Receiving SMS Messages (Global): the phone's one switch that holds incoming texts and replies once per sender, with its top-bar button and settings card. One copy for the Phone and the SMS app (2026-11-05); no permission of its own."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The switch lives on the phone's SMS side (QuietRules.kt, the
+  # trustedmutuals/sms channel), compiled in truly_telephony.
+  truly_telephony:
+    path: ../truly_telephony
+  # NotificationBar, askBlockLength and the tokens.
+  truly_ui:
+    path: ../truly_ui
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

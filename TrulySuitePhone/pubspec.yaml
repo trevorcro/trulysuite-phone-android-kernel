@@ -1,0 +1,101 @@
+name: truly_suite_phone
+description: "Truly Suite Phone: the phone's calls, no account, the default phone app."
+# ANDROID ONLY, NEVER FOR iPHONE (the user decided, 2026-12-14): iOS lets no
+# app replace the Phone app, so this cannot work on an iPhone and Apple
+# would reject it. The ios/ folder is an unused leftover: do not build it,
+# and do not make iOS work here. apple_build.ps1 refuses this app.
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Everything the Phone is (the user asked, 2026-10-21): the one library
+  # All In One's Phone place is to use too, and the shared look.
+  truly_phone:
+    path: ../packages/truly_phone
+  # The transcriber's model downloaded at start (2026-10-27).
+  truly_transcriber:
+    path: ../packages/truly_transcriber
+  truly_device:
+    path: ../packages/truly_device
+  # Each top contact's colour (ContactColours), set going at start, and the
+  # phone number menu's Call, the Phone's own (TrulyDeviceContacts).
+  truly_device_contacts:
+    path: ../packages/truly_device_contacts
+  truly_telephony:
+    path: ../packages/truly_telephony
+  # The Phone is the phone app (the user asked, 2026-10-26): calls, the
+  # call log and the in-call screen, with their Play-restricted
+  # permissions, are truly_dialer's alone (truly_phone brings it too).
+  truly_dialer:
+    path: ../packages/truly_dialer
+  truly_ui:
+    path: ../packages/truly_ui
+  # The Permissions card in settings: what the app uses, allowed or not,
+  # and Android's page for each (the user asked, 2026-10-27).
+  truly_permissions:
+    path: ../packages/truly_permissions
+  shared_preferences: ^2.5.5
+  # The bar every Truly app shows until dismissed, such as a text a
+  # Truly app sent by itself (the user asked, 2026-10-22).
+  truly_notices:
+    path: ../packages/truly_notices
+  # Block and Hide, shared with Truly Suite SMS and Spam Shield + Voicemail
+  # (the user asked, 2026-11-16): as the default phone app the Phone turns
+  # blocked calls away and lets hidden ones ring out unseen.
+  truly_hide_block:
+    path: ../packages/truly_hide_block
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # The launcher icons (branding/truly-suite-icons/make_icons.js draws them).
+  flutter_launcher_icons: ^0.14.4
+  # The store screens' view and folders, phone or tablet (tool/).
+  truly_store_screens:
+    path: ../packages/truly_store_screens
+
+# The Truly Suite Phone icon (the user picked option 21, 2026-11-13): Truly
+# One's green Call handset on white, its big magenta t at the bottom left.
+# Drawn by branding/truly-suite-icons/make_icons.js (from
+# phone_icon_options.js) into assets/icon; then run
+# `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  # Whatever shape the launcher cuts: the app's colour under the ring,
+  # the symbol and the t.
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # The art already sized to the part a launcher shows (make_icons.js):
+  # no second 16% margin round it (the circle reached only 2/3, 2026-11-01).
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 24
+  # The web app's icons and favicon (trulysuite.com, the user asked, 2026-11-14).
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#FFFFFF"
+    theme_color: "#F53CEC"
+  ios: true
+  image_path_ios: "assets/icon/app_icon_ios.png"
+  # The App Store rejects icons with transparency.
+  remove_alpha_ios: true
+  # The Windows exe too (windows/runner/resources/app_icon.ico; it kept
+  # the old icon until this was added, 2026-11-02).
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+
+flutter:
+  uses-material-design: true
+  # The transcriber's base model is carried by truly_transcriber itself
+  # since 2026-11-01 (every transcribing app, no downloads).
