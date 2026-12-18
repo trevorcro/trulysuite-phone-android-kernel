@@ -25,6 +25,7 @@ import org.unifiedhub.truly_telephony.ContactBans
 import org.unifiedhub.truly_telephony.ContactNames
 import org.unifiedhub.truly_telephony.IncomingGates
 import org.unifiedhub.truly_telephony.QuietRules
+import org.unifiedhub.truly_telephony.TimedRules
 
 /**
  * The phone's cellular calls, while this app is the default phone app.
@@ -370,15 +371,34 @@ class PhoneInCallService : InCallService() {
                 }
             }
         }
+        // Straight to voicemail for a while, theirs or everyone's (the
+        // timed rules shared by Phone, SMS and Spam Shield, TimedRules.kt;
+        // the user asked, 2026-12-18): turned away before it rings, so the
+        // carrier's voicemail answers, and texted the rule's reply once.
+        // After Block and Hide, which give nothing away.
+        @Suppress("DEPRECATION")
+        if (call.state == Call.STATE_RINGING) {
+            val rule = TimedRules.callRule(this, caller)
+            if (rule != null) {
+                call.reject(false, null)
+                TimedRules.onCallTurnedAway(this, rule, caller)
+                return
+            }
+        }
         PhoneCalls.calls.add(call)
         call.registerCallback(callback)
         // Their phone calls Silenced on their contact card (2026-10-15,
         // QuietRules.soundFor): the call shows, Telecom's ring is quieted.
         // A ringtone chosen there is the contact's own, which Telecom rings
         // itself (truly_telephony's PhoneChannel.setContactRingtone).
+        // Also their calls silenced for a while (Decline's "Temporarily
+        // Silence Them", the timed rule "callsilence", TimedRules.kt; the
+        // user asked, 2026-12-18): the same, shown so it can be answered,
+        // no ring and no vibration, a missed call if not answered.
         @Suppress("DEPRECATION")
         if (call.state == Call.STATE_RINGING &&
-            QuietRules.soundFor(this, call.details?.handle?.schemeSpecificPart, "call") == "none"
+            (QuietRules.soundFor(this, call.details?.handle?.schemeSpecificPart, "call") == "none" ||
+                TimedRules.callSilenced(this, caller))
         ) {
             try {
                 getSystemService(android.telecom.TelecomManager::class.java)?.silenceRinger()
@@ -443,6 +463,20 @@ class CallActionReceiver : BroadcastReceiver() {
                 context.startActivity(TrulyDialerPlugin.inCallIntent(context))
             }
             ACTION_DECLINE -> call.reject(false, null)
+            // "Ring silently" (Decline's "Let it ring silently", the user
+            // asked, 2026-12-18): this phone goes
+            // quiet and the call's card goes, but the call is not turned
+            // down; the caller hears it ring until they give up, and it is
+            // then a missed call as usual.
+            ACTION_LET_RING -> {
+                try {
+                    context.getSystemService(android.telecom.TelecomManager::class.java)?.silenceRinger()
+                } catch (e: Exception) {
+                    // Not allowed after all: it rings, but out of sight.
+                }
+                CallOverlay.leaveRinging(context, PhoneCalls.idOf(call))
+                CallNotifications.update(context)
+            }
             ACTION_HANG_UP -> call.disconnect()
             // From the big call notification (the user asked, 2026-10-23).
             ACTION_MUTE -> PhoneCalls.service?.setMuted(!(PhoneCalls.audio?.isMuted ?: false))
@@ -456,6 +490,7 @@ class CallActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_ANSWER = "org.unifiedhub.truly_dialer.CALL_ANSWER"
         const val ACTION_DECLINE = "org.unifiedhub.truly_dialer.CALL_DECLINE"
+        const val ACTION_LET_RING = "org.unifiedhub.truly_dialer.CALL_LET_RING"
         const val ACTION_HANG_UP = "org.unifiedhub.truly_dialer.CALL_HANG_UP"
         const val ACTION_MUTE = "org.unifiedhub.truly_dialer.CALL_MUTE"
         const val ACTION_SPEAKER = "org.unifiedhub.truly_dialer.CALL_SPEAKER"
@@ -490,8 +525,12 @@ object CallNotifications {
     fun update(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         ensureChannels(manager)
-        val ringing = PhoneCalls.calls.firstOrNull { PhoneCalls.stateOf(it) == Call.STATE_RINGING }
-        val live = PhoneCalls.calls.firstOrNull { PhoneCalls.stateOf(it) != Call.STATE_DISCONNECTED }
+        // A ringing call left to ring ("Let it ring silently", a quick
+        // response's minimize): no notification for it, so it rings on, out
+        // of sight, until the caller gives up (then the missed-call notice).
+        val shown = PhoneCalls.calls.filter { !CallOverlay.isLeftRinging(it) }
+        val ringing = shown.firstOrNull { PhoneCalls.stateOf(it) == Call.STATE_RINGING }
+        val live = shown.firstOrNull { PhoneCalls.stateOf(it) != Call.STATE_DISCONNECTED }
         val call = ringing ?: live
         if (call == null) {
             PhoneCalls.service?.let { stopForeground(it) }
@@ -532,6 +571,9 @@ object CallNotifications {
                         action(context, CallActionReceiver.ACTION_ANSWER, call, 2),
                     ),
                 )
+                // Decline's "Let it ring silently" (2026-12-18); Decline here
+                // stays a plain hang up.
+                .addAction(0, "Ring silently", action(context, CallActionReceiver.ACTION_LET_RING, call, 6))
                 .build()
         } catch (e: Exception) {
             // An older androidx or a phone that refuses CallStyle: plain.
@@ -674,6 +716,7 @@ object CallNotifications {
             builder.setPriority(NotificationCompat.PRIORITY_MAX)
                 .setFullScreenIntent(open, true)
                 .addAction(0, "Decline", action(context, CallActionReceiver.ACTION_DECLINE, call, 1))
+                .addAction(0, "Ring silently", action(context, CallActionReceiver.ACTION_LET_RING, call, 6))
                 .addAction(0, "Answer", action(context, CallActionReceiver.ACTION_ANSWER, call, 2))
         } else {
             builder.setUsesChronometer(call.details.connectTimeMillis > 0)

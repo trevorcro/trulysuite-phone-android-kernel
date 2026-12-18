@@ -15,18 +15,22 @@
          2026-10-29: "NO SHARED PERMISSIONS", as the Hub): signed with the
          release key, an app declaring the same permission as one signed
          otherwise could not be installed beside it. So the Phone declares and
-         holds none of the four: no notices bar from other apps, no shared
-         sign-in, Frequently Contacted or Camera settings, no call events, no
-         asking the SMS app to send. Its own providers keep their names but
-         answer no other app. -->
+         holds none of these three: no notices bar from other apps, no shared
+         sign-in, Frequently Contacted or Camera settings, no call events.
+         Its own providers keep their names but answer no other app.
+         SEND_AUTO_REPLY (truly_sms_request) is KEPT since 2026-12-18 (the
+         user asked for a text back when a call goes straight to voicemail):
+         the Phone asks Truly Suite SMS to send it (TimedRules.kt ReplyTexts).
+         It is our own signature permission, not an SMS permission (nothing
+         for Play to declare); the Phone already shares HIDE_BLOCK and
+         SHARED_STORE with Truly Suite SMS, so the two must be signed with
+         the same release key either way. -->
     <permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
     <uses-permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
     <permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" tools:node="remove" />
     <uses-permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" tools:node="remove" />
     <permission android:name="com.trulysuite.permission.CALL_EVENTS" tools:node="remove" />
     <uses-permission android:name="com.trulysuite.permission.CALL_EVENTS" tools:node="remove" />
-    <permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
-    <uses-permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
     <!-- Not used by the Phone (the permission audit for Google Play, the
          user asked, 2026-10-29; again 2026-11-13, when truly_camera left the
          Phone for truly_sound_recorder: these stay as a safety net), so not

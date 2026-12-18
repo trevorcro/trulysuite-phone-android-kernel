@@ -128,9 +128,12 @@ object DialerMethods : PhoneChannel.Methods {
                 result.success(null)
             }
             // A quick response sent with "Send, silence and minimize"
-            // (2026-10-23): the call rings on, out of the way.
+            // (2026-10-23), or Decline's "Let it ring silently" or
+            // "Temporarily Silence Them" (2026-12-18):
+            // the call rings on, out of the way, its notification gone too.
             "minimizeCall" -> {
                 id?.let { CallOverlay.leaveRinging(activity, it) }
+                CallNotifications.update(activity)
                 activity.moveTaskToBack(true)
                 result.success(null)
             }

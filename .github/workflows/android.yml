@@ -55,6 +55,11 @@ on:
         required: false
         type: string
         default: ''
+      short:
+        description: The app's short name, e.g. camera (its uploads on trulysuite.com)
+        required: false
+        type: string
+        default: ''
       play_tracks:
         description: Play tracks for the bundle (comma separated; empty = no bundle upload)
         required: false
@@ -71,7 +76,9 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The build plus the APK upload's 180 minutes: GitHub runners upload
+    # slowly (the user, 2026-12-18). Do not tighten.
+    timeout-minutes: 300
     steps:
       # Room for the APK and the bundle's three phone types side by side:
       # tools this runner image carries that no Android build uses.
@@ -171,6 +178,22 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
+
+      # The fast way down for the APK: trulysuite.com's /api/builds over
+      # HTTPS (upload_build.sh, as the desktop builds). Skipped without the
+      # BUILD_UPLOAD_TOKEN secret or a short name; a failure leaves the
+      # artifact. GitHub runners upload slowly (the user, 2026-12-18): 180
+      # minutes. Do not tighten.
+      - name: Upload APK to trulysuite.com
+        if: inputs.short != ''
+        continue-on-error: true
+        timeout-minutes: 180
+        env:
+          BUILD_UPLOAD_TOKEN: ${{ secrets.BUILD_UPLOAD_TOKEN }}
+          BUILD_UPLOAD_URL: ${{ secrets.BUILD_UPLOAD_URL }}
+          SHORT: ${{ inputs.short }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/upload_build.sh" "$GITHUB_WORKSPACE/out/apk" "$SHORT" android "${{ github.run_id }}" "$BUILD_NUMBER"
 
       # The Play bundle, as build_standalone_apk.ps1 -Bundle: every phone
       # type, obfuscated (bundles only, build rule 8), its own debug-info.

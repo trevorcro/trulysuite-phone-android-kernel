@@ -14,9 +14,13 @@ dependencies:
   # trustedmutuals/sms channel), compiled in truly_telephony.
   truly_telephony:
     path: ../truly_telephony
-  # NotificationBar, askBlockLength and the tokens.
+  # NotificationBar, askHowLong and the tokens.
   truly_ui:
     path: ../truly_ui
+  # "Let them in silently" (2026-12-18): the timed rule for everyone's
+  # texts, shared with the Phone and Spam Shield.
+  truly_person_rules:
+    path: ../truly_person_rules
 
 dev_dependencies:
   flutter_lints: ^4.0.0

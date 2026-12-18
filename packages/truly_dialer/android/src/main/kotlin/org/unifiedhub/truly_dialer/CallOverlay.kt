@@ -158,6 +158,14 @@ object CallOverlay {
         update(context)
     }
 
+    /**
+     * [call] still ringing and put out of the way ([leaveRinging]; also
+     * Decline's "Let it ring forever", the user asked, 2026-12-18): the
+     * call notification leaves it out too.
+     */
+    fun isLeftRinging(call: Call): Boolean =
+        PhoneCalls.stateOf(call) == Call.STATE_RINGING && PhoneCalls.idOf(call) in leftRinging
+
     /** Shows, changes or takes away what is drawn, for the calls there are now. */
     fun update(context: Context) {
         if (Looper.myLooper() != Looper.getMainLooper()) {

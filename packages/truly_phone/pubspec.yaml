@@ -64,6 +64,11 @@ dependencies:
   # card, shared with truly_sms (2026-11-05).
   truly_sms_away:
     path: ../truly_sms_away
+  # Each person's rules and the timed rules (straight to voicemail with a
+  # reply, for how long), one library with SMS, the Hub and Spam Shield
+  # (2026-12-18).
+  truly_person_rules:
+    path: ../truly_person_rules
 
 dev_dependencies:
   flutter_lints: ^4.0.0
