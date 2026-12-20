@@ -1,17 +1,23 @@
 #!/bin/bash
-# Sends a run's sealed output to trulysuite.com over HTTPS (2026-12-18, the
-# user: "CAN YOU HAVE THE BUILD SCRIPT SEND IT VIA HTTP? CREATE A PAGE ON
-# TRULYSUITE.COM THAT ACCEPTS BUILDS"; it replaced the FTP staging folder):
-# serverws's /api/builds (Features/BuildEndpoints.cs), each file a row in
-# release_artifacts and a private file beside it. The PC fetches and deletes
-# them (tools/github/release_artifacts.ps1).
+# Publishes a run's finished downloads on trulysuite.com over HTTPS
+# (2026-12-18, the user: "CREATE A PAGE ON TRULYSUITE.COM THAT ACCEPTS
+# BUILDS", then "GITHUB IS SUPPOSED TO UPLOAD TO TRULYSUITE.COM" and "ALL
+# GITHUB BUILDS BY DEFAULT SHOULD BE PUSHED TO TRULYSUITE.COM"): serverws's
+# /api/builds (Features/BuildEndpoints.cs), each file a row in
+# release_artifacts and a file beside it. Each file is sent as it is (the
+# file people download: TrulySuite-<Name>-Android.apk, -Windows.exe ...;
+# HTTPS and the token protect it, so it is not sealed) and completed with
+# {"publish": true}: from then on https://trulysuite.com/downloads/<its name>
+# serves it, no PC in between. Nothing goes through this PC.
 # Copied into every build repo as .github/scripts/upload_build.sh
 # (tools/apple/kernel.ps1, Copy-KernelScripts).
 #   bash .github/scripts/upload_build.sh <folder> <app short> <platform> <run id> [build number]
-# Secrets: BUILD_UPLOAD_TOKEN (none: nothing is done, the artifact is the way
-# down), BUILD_UPLOAD_URL (optional; default https://trulysuite.com). The
-# token goes to curl in a short-lived config file, never on a command line
-# or in the log.
+# Every file in <folder> (not its subfolders) goes. BUILD_PUBLISH=false sends
+# them private instead (complete, never served; the opt-out the PC scripts'
+# -NoPublish gives). Secrets: BUILD_UPLOAD_TOKEN (none: an error annotation,
+# nothing sent), BUILD_UPLOAD_URL (optional; default https://trulysuite.com).
+# The token goes to curl in a short-lived config file, never on a command
+# line or in the log.
 #
 # Each file goes in chunks (the size the server says, ~48 MB), each with its
 # own SHA-256; the server checks the whole file's SHA-256 at the end. A broken
@@ -25,9 +31,14 @@
 set -uo pipefail
 D="$1"; APP="$2"; PLAT="$3"; RUN="$4"; BUILD="${5:-0}"
 if [ -z "${BUILD_UPLOAD_TOKEN:-}" ]; then
-  echo "No BUILD_UPLOAD_TOKEN secret: upload skipped (the artifact is the way down)."
-  exit 0
+  echo "::error title=trulysuite.com::No BUILD_UPLOAD_TOKEN secret: nothing published (the sealed artifact is the only copy)."
+  exit 1
 fi
+# What each file ends as: published (served at /downloads/) or complete (private).
+case "${BUILD_PUBLISH:-true}" in
+  false|0|no) WANT=complete; PUB=false ;;
+  *) WANT=published; PUB=true ;;
+esac
 URL="${BUILD_UPLOAD_URL:-https://trulysuite.com}"; URL="${URL%/}"
 [[ "$BUILD" =~ ^[0-9]+$ ]] || BUILD=0
 TMP="$(mktemp -d "${RUNNER_TEMP:-/tmp}/upload-build-XXXXXX")"
@@ -50,14 +61,21 @@ req() {
 # A top-level number or string of the answer (".received"); no jq needed.
 field() { grep -o "\"${1#.}\":[^,}]*" "$RESP" 2>/dev/null | head -1 | cut -d: -f2- | tr -d '" '; }
 pause() { echo "  waiting $(( $1 * 20 )) s"; sleep $(( $1 * 20 )); }
+# Every runner alike: Linux, Windows' Git Bash and macOS (whose stat has no
+# -c and may lack sha256sum; the first iPhone run's 422, 2026-12-19).
+bytes() { wc -c < "$1" | tr -d ' '; }
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  else shasum -a 256 | cut -d' ' -f1; fi
+}
 
 send_file() {
   local f="$1" name size sha id received status chunk code len csha tries restarts t0
   name="$(basename "$f")"
-  size=$(stat -c %s "$f")
+  size=$(bytes "$f")
   # From stdin: on a Windows runner a path with "\" (RUNNER_TEMP) makes
   # sha256sum print "\<hash>" (2026-12-18, the first real run).
-  sha=$(sha256sum < "$f" | cut -d' ' -f1)
+  sha=$(sha256 < "$f")
   t0=$(date +%s)
   for tries in $(seq 1 $TRIES); do
     code=$(req -H 'Content-Type: application/json' -X POST "$URL/api/builds/uploads" --data \
@@ -72,12 +90,13 @@ send_file() {
   [ -n "$chunk" ] || chunk=50331648
   echo "$name: $size bytes, upload $id, $received already there"
   restarts=0
-  while [ "$status" != complete ]; do
+  # A file already whole (an earlier try of the step) only needs completing.
+  while [ "$status" != "$WANT" ]; do
     tries=0
     while [ "$received" -lt "$size" ]; do
       len=$(( size - received < chunk ? size - received : chunk ))
       tail -c +$(( received + 1 )) "$f" | head -c "$len" > "$CHUNK"
-      csha=$(sha256sum < "$CHUNK" | cut -d' ' -f1)
+      csha=$(sha256 < "$CHUNK")
       code=$(req -X PUT -H 'Content-Type: application/octet-stream' -H "X-Chunk-Sha256: $csha" \
         --data-binary @"$CHUNK" "$URL/api/builds/uploads/$id?offset=$received")
       case "$code" in
@@ -93,12 +112,12 @@ send_file() {
       esac
     done
     for tries in $(seq 1 $TRIES); do
-      code=$(req -H 'Content-Type: application/json' -X POST "$URL/api/builds/uploads/$id/complete" --data '{}')
+      code=$(req -H 'Content-Type: application/json' -X POST "$URL/api/builds/uploads/$id/complete" --data "{\"publish\":$PUB}")
       case "$code" in 200|409|422) break ;; esac
       echo "  complete: HTTP $code"; [ "$tries" -lt $TRIES ] && pause "$tries"
     done
     case "$code" in
-      200) status=complete ;;
+      200) status="$WANT" ;;
       409|422) received=$(field .received); [ -n "$received" ] || received=0
                restarts=$(( restarts + 1 )); echo "  complete: HTTP $code, again from $received"
                [ "$restarts" -le 2 ] || return 1 ;;
@@ -107,11 +126,14 @@ send_file() {
   done
   local s=$(( $(date +%s) - t0 )); [ "$s" -gt 0 ] || s=1
   echo "Sent $name ($(( size / 1048576 )) MB in $s s, $(( size / 1024 / s )) KB/s)"
+  if [ "$WANT" = published ]; then
+    echo "::notice title=trulysuite.com::Published $name: $URL/downloads/$name"
+  fi
 }
 
 FAILED=0
 for f in "$D"/*; do
   [ -f "$f" ] || continue
-  send_file "$f" || { echo "Could not send $(basename "$f")"; FAILED=1; }
+  send_file "$f" || { echo "::error title=trulysuite.com::Could not send $(basename "$f")"; FAILED=1; }
 done
 exit $FAILED

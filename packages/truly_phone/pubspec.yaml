@@ -44,6 +44,10 @@ dependencies:
   # used (the Play permission audit, 2026-11-13).
   truly_sound_recorder:
     path: ../truly_sound_recorder
+  # A copy of the call notes and their voice notes kept where an uninstall
+  # cannot take them (2026-12-19, CallNotes.keptFolder). No permission.
+  truly_kept_files:
+    path: ../truly_kept_files
   # A person's ringtone and the chime (services/ringtones.dart, chime.dart).
   audioplayers: ^6.8.1
   # WhatsApp's logo on its button.

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Truly Suite Phone</string>
+	<string>Phone App by Truly</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Your contacts' names and numbers show with your calls, and you can call them from the Phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
