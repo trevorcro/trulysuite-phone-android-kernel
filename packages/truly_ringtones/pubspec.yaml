@@ -1,0 +1,26 @@
+name: truly_ringtones
+description: "The phone's own sounds for the Truly apps (the user asked, 2026-10-24): its sound list to pick from (Android's RingtoneManager), a sound played once, and a ringtone rung until stopped (the in-app call screen). Kept as All In One keeps a chat's sound: phone:<uri>, none, or null for the phone's default. No permission."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The browser's own ring for a call (Web Audio, 2026-11-02).
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # The phone's sounds (android/, TrulyRingtonesPlugin.kt). Elsewhere
+  # nothing plays and nothing is offered (TrulyRingtones.hasPhoneTones).
+  plugin:
+    platforms:
+      android:
+        package: com.trulysuite.truly_ringtones
+        pluginClass: TrulyRingtonesPlugin

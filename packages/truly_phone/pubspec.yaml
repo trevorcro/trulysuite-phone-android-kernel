@@ -71,8 +71,11 @@ dependencies:
   # Each person's rules and the timed rules (straight to voicemail with a
   # reply, for how long), one library with SMS, the Hub and Spam Shield
   # (2026-12-18).
-  truly_person_rules:
-    path: ../truly_person_rules
+  # Since 2026-12-21 through truly_contact_control, the one home for how a
+  # person may reach you (it re-exports truly_person_rules and
+  # truly_hide_block; Truly One sets the same rules through it).
+  truly_contact_control:
+    path: ../truly_contact_control
 
 dev_dependencies:
   flutter_lints: ^4.0.0

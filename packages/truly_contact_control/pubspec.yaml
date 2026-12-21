@@ -1,0 +1,38 @@
+name: truly_contact_control
+description: "Contact control, the one home for how a person may reach you (the user asked, 2026-12-21: Truly One as the one place to set every person's limits and blocks, Phone and SMS enforcing them): the API and the screens (a person's Limits and blocks card, the Everyone page, the Phone's and SMS app's master switch and pointer) Truly One, Truly Suite Phone and Truly Suite SMS use, over truly_person_rules (limits, bans, timed rules) and truly_hide_block (Block and Hide), with the interfaces Truly One fills: a member's limits on the server and the account's end-to-end encrypted sync. No permission of its own."
+publish_to: 'none'
+version: 0.2.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Each person's limits, bans and sounds, and the timed rules (straight to
+  # voicemail, silenced calls and texts), one set for every Truly app on the
+  # phone. Re-exported: an app on this package needs no other for them.
+  truly_person_rules:
+    path: ../truly_person_rules
+  # Block and Hide, shared by the Phone, SMS and Spam Shield. Re-exported.
+  truly_hide_block:
+    path: ../truly_hide_block
+  # Which of our apps that enforce the rules are on the phone
+  # (TrulyApps.installed), and their pages to get them.
+  truly_apps:
+    path: ../truly_apps
+  # The screens: askHowLong, the cards, sheets and dialogs.
+  truly_ui:
+    path: ../truly_ui
+  # A person's ringtone and text sound, picked from the phone's own list.
+  # No permission.
+  truly_ringtones:
+    path: ../truly_ringtones
+  # Which of a person's numbers their rules cover, kept on the device.
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
