@@ -22,9 +22,9 @@
          user asked for a text back when a call goes straight to voicemail):
          the Phone asks Truly Suite SMS to send it (TimedRules.kt ReplyTexts).
          It is our own signature permission, not an SMS permission (nothing
-         for Play to declare); the Phone already shares HIDE_BLOCK and
-         SHARED_STORE with Truly Suite SMS, so the two must be signed with
-         the same release key either way. -->
+         for Play to declare); the Phone already shares HIDE_BLOCK with
+         Truly Suite SMS, so the two must be signed with the same release
+         key either way (truly_shared_store answers no other key too). -->
     <permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
     <uses-permission android:name="com.trulysuite.permission.TRULY_NOTICES" tools:node="remove" />
     <permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" tools:node="remove" />
